@@ -1,8 +1,8 @@
 {
   "protocol": 1,
   "module": {
-    "version": "1.29",
-    "sha256": "b59d4196a75708d106af1db213abc002e518cabc06627d901da2f5d4a228c2c4"
+    "version": "1.30",
+    "sha256": "0b39aef66dadd712a0637142e1a73aa751f4c17958fa89f4dde895d3f025d2b2"
   },
   "app": {
     "version": "2.0.0"
