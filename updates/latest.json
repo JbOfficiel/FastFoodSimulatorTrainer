@@ -5,6 +5,7 @@
     "sha256": "5cb7d56856265d67682d5bc5fcf23469a244d96f126594bdd36c6641f7e2378c"
   },
   "app": {
-    "version": "2.0.0"
+    "version": "2.0.1",
+    "sha256": "aaa4aefe4ebbe5b90b029e9e436b00346e0a54b39cdf8e653122733099bbcbd3"
   }
 }
