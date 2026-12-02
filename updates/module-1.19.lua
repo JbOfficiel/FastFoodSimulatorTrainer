@@ -341,7 +341,7 @@ local function stockTick(gs,enabled,solo)
   if valid(o) then
    local cn=className(o); local key=stockKey(o,cn)
    if key and read(o,'Role')==3 then
-    if iceCupSupply(o,cn) then iceSupplies=iceSupplies+1 end
+    if not stockClasses[cn] then iceSupplies=iceSupplies+1 end
     local identity=stockIdentity(o,key)
     if identity then
      matched=matched+1
