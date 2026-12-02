@@ -1,0 +1,54 @@
+name: Build recovered Windows client 2.0.1
+on:
+  push:
+    branches: [client-2.0.1]
+    paths: ['client/**', '.github/workflows/client-2.0.1.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.23.2'
+          cache: false
+      - name: Restore exact original embedded Lua
+        run: |
+          base64 -d client/baseline-1.8.lua.gz.b64 | gzip -d > client/main.lua
+          echo '4d154951280551943f1c56a6cd361f26c0625c0d9b6295863dce07f9796d5f31  client/main.lua' | sha256sum -c -
+      - name: Test and compile Windows x64
+        working-directory: client
+        run: |
+          GO111MODULE=off go test -v online.go update.go online_test.go
+          GO111MODULE=off GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -ldflags='-s -w -H windowsgui' -o ../updates/app-2.0.1.exe main.go update.go online.go online_windows.go
+      - name: Validate application and prepare candidate manifest
+        run: |
+          python - <<'PY'
+          import hashlib, json, pathlib, struct
+          root = pathlib.Path('updates')
+          p = root / 'app-2.0.1.exe'
+          b = p.read_bytes()
+          assert b[:2] == b'MZ' and len(b) < 30*1024*1024
+          off = struct.unpack_from('<I', b, 0x3c)[0]
+          assert b[off:off+4] == b'PE\x00\x00'
+          assert struct.unpack_from('<H', b, off+4)[0] == 0x8664
+          assert struct.unpack_from('<H', b, off+24)[0] == 0x20b
+          mpath = root / 'latest.json'
+          m = json.loads(mpath.read_text())
+          assert m['module']['version'] == '1.32'
+          assert m['module']['sha256'] == '5cb7d56856265d67682d5bc5fcf23469a244d96f126594bdd36c6641f7e2378c'
+          assert hashlib.sha256((root / 'module-1.32.lua').read_bytes()).hexdigest() == m['module']['sha256']
+          m['app'] = {'version':'2.0.1', 'sha256':hashlib.sha256(b).hexdigest()}
+          mpath.write_text(json.dumps(m, indent=2)+'\n')
+          print(m['app'])
+          PY
+      - name: Store compiled candidate only on staging branch
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add updates/app-2.0.1.exe updates/latest.json client/main.lua
+          git commit -m 'Build tested client 2.0.1 candidate'
+          git push origin HEAD:client-2.0.1
